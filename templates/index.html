@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BigQuery Release Pulse - Track and share Google Cloud BigQuery updates, features, issues, and deprecations in real time.">
+    <title>BigQuery Release Pulse</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="stars"></div>
+    <div class="glowing-bg"></div>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="logo-title">BigQuery <span class="gradient-text">Release Pulse</span></h1>
+                    <p class="logo-subtitle">Real-time BigQuery updates, parsed and shareable</p>
+                </div>
+            </div>
+            <div class="action-area">
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <span id="refresh-spinner" class="spinner"><i class="fa-solid fa-arrows-rotate"></i></span>
+                    <span class="btn-text">Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats / Overview Summary Widget -->
+        <section class="overview-section">
+            <div class="stat-card" id="stat-total">
+                <div class="stat-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="val-total-days">-</span>
+                    <span class="stat-label">Days Updated</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-features">
+                <div class="stat-icon icon-feature"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="val-features">-</span>
+                    <span class="stat-label">New Features</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-issues">
+                <div class="stat-icon icon-issue"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="val-issues">-</span>
+                    <span class="stat-label">Issues & Fixes</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search & Filtering Controls -->
+        <section class="controls-section">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search updates, keywords or features..." autocomplete="off">
+                <button id="clear-search-btn" class="clear-btn" style="display: none;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="filter-badges-container">
+                <button class="filter-badge active" data-filter="all">All Updates</button>
+                <button class="filter-badge" data-filter="Feature"><i class="fa-solid fa-star"></i> Features</button>
+                <button class="filter-badge" data-filter="Issue"><i class="fa-solid fa-bug"></i> Issues</button>
+                <button class="filter-badge" data-filter="Deprecation"><i class="fa-solid fa-ban"></i> Deprecations</button>
+                <button class="filter-badge" data-filter="General"><i class="fa-solid fa-circle-info"></i> Other</button>
+            </div>
+        </section>
+
+        <!-- Main Release Notes List -->
+        <main class="feed-section">
+            <!-- Loading State -->
+            <div id="feed-loading" class="feed-state">
+                <div class="ripple-loader">
+                    <div></div>
+                    <div></div>
+                </div>
+                <p>Fetching latest updates from Google Cloud...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="feed-empty" class="feed-state" style="display: none;">
+                <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+                <h3>No updates found</h3>
+                <p>Try searching for a different keyword or relaxing your filters.</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="feed-error" class="feed-state error-state" style="display: none;">
+                <div class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <h3>Connection Error</h3>
+                <p id="error-message">Could not fetch release notes at this time.</p>
+                <button id="retry-btn" class="btn btn-secondary">Retry Connection</button>
+            </div>
+
+            <!-- Feed Container -->
+            <div id="feed-container" class="feed-container" style="display: none;">
+                <!-- Dynamically generated list goes here -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Source Feed: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">BigQuery Release Notes RSS</a></p>
+            <p>Built with Flask & Vanilla CSS/JS</p>
+        </footer>
+    </div>
+
+    <!-- Glassmorphic Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay">
+        <div class="modal-content glass-card">
+            <header class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h2>
+                <button id="close-modal-btn" class="close-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="modal-body">
+                <p class="modal-instruction">Edit your update summary below before sharing on X (Twitter):</p>
+                <div class="tweet-box-container">
+                    <textarea id="tweet-textarea" maxlength="350" rows="6" placeholder="What's happening?"></textarea>
+                    <div class="textarea-badge" id="tweet-type-badge">Feature</div>
+                </div>
+                <div class="tweet-limit-bar-container">
+                    <div class="tweet-limit-bar" id="tweet-limit-bar"></div>
+                </div>
+                <div class="tweet-meta-info">
+                    <span id="char-counter" class="char-counter">0 / 280</span>
+                    <span id="char-warning" class="char-warning" style="display: none;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Exceeds standard 280-char limit
+                    </span>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button id="copy-tweet-btn" class="btn btn-secondary">
+                    <i class="fa-regular fa-copy"></i> Copy Text
+                </button>
+                <button id="post-tweet-btn" class="btn btn-primary">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
